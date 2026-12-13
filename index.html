@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Energie">
+<meta name="theme-color" content="#0E1116">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://ntfy.sh; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Energiedisplay</title>
+<style>
+@font-face { font-family: Montserrat; src: url(montserrat.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --bg:#0E1116; --tile:#1A1F27; --tile2:#232A35; --text:#FFFFFF; --muted:#8A93A3; --cool:#4DD0E1; --imp:#FF6B6B; --exp:#3DDC84; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Montserrat, -apple-system, sans-serif; font-size: 14px; }
+body { padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px); max-width: 480px; margin: 0 auto; -webkit-user-select: none; user-select: none; }
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+.head h1 { font-size: 26px; font-weight: 400; margin: 0; }
+#eco { font-size: 13px; text-align: right; max-width: 60%; line-height: 1.3; }
+.card { background: var(--tile); border-radius: 14px; padding: 14px; position: relative; }
+.title { font-size: 20px; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.muted { color: var(--muted); font-size: 13px; }
+.big { font-size: 20px; }
+.pair2 { display: flex; gap: 34px; margin: 10px 0 8px; }
+.btn { border: 0; border-radius: 10px; background: var(--tile2); color: var(--text); font: inherit; font-size: 15px; padding: 9px 0; text-align: center; cursor: pointer; }
+.btn span { pointer-events: none; }
+.btn:active { filter: brightness(1.25); }
+.btn.off { opacity: .45; }
+.step { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
+.step .btn { width: 60px; height: 52px; font-size: 26px; padding: 0; }
+.step .val { font-size: 34px; }
+.modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.modes .mode { grid-column: span 2; padding: 9px 0; font-size: 14px; }
+.modes .mode:nth-child(4), .modes .mode:nth-child(5) { grid-column: span 3; }
+#acPw { padding: 7px 14px; font-size: 15px; }
+.nodes { display: flex; justify-content: space-around; margin: -36px 0 -36px; position: relative; z-index: 2; }
+.node { width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--muted); background: var(--tile); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.node:active { filter: brightness(1.3); }
+.node .ic { width: 22px; height: 22px; background-color: var(--muted); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; margin-bottom: 3px; }
+.node .sub { font-size: 12px; }
+#nEco .ic { -webkit-mask-image: url(ic_leaf.png); mask-image: url(ic_leaf.png); }
+#nBs .ic { -webkit-mask-image: url(ic_flame.png); mask-image: url(ic_flame.png); }
+#nVc .ic { -webkit-mask-image: url(ic_case.png); mask-image: url(ic_case.png); }
+#nVc .top { letter-spacing: -0.5px; }
+#acBox { margin-bottom: 10px; padding-bottom: 46px; outline-offset: -3px; }
+#tdBox { padding-top: 46px; outline-offset: -3px; }
+.foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.foot img { height: 28px; }
+.banner { border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.4; }
+#lim { background: #3A2618; color: #FFC83D; }
+#busy { color: var(--muted); font-size: 12px; text-align: center; margin-top: 6px; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 20px); background: #232A35; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; z-index: 20; max-width: 90%; text-align: center; }
+.ov { position: fixed; inset: 0; background: rgba(0,0,0,.66); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.win { background: var(--tile); border: 2px solid var(--muted); border-radius: 16px; padding: 16px; width: 100%; max-width: 420px; }
+.win h2 { font-size: 20px; font-weight: 400; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.win h2 i { display: inline-block; width: 22px; height: 22px; -webkit-mask-size: contain; mask-size: contain; }
+.win p { font-size: 13px; color: #C9D1D8; line-height: 1.5; margin: 0 0 12px; }
+.win .step .val { font-size: 22px; }
+.win .step .btn { width: 54px; height: 46px; }
+.win .lbl { font-size: 15px; }
+.win .acts { display: flex; gap: 8px; margin-top: 4px; }
+.win .acts .btn { flex: 1; padding: 12px 0; }
+#bsWin .win { border-color: #FF8A3D; } #bsWin h2 { color: #FF8A3D; } #bsWin h2 i { background: #FF8A3D; -webkit-mask-image: url(ic_flame.png); mask-image: url(ic_flame.png); }
+#bsStart { background: #FF8A3D; } #bsStart span { color: #0E1116; }
+#vcWin .win { border-color: #4DA3FF; } #vcWin h2 { color: #4DA3FF; } #vcWin h2 i { background: #4DA3FF; -webkit-mask-image: url(ic_case.png); mask-image: url(ic_case.png); }
+#vcStart { background: #4DA3FF; } #vcStart span { color: #0E1116; }
+#vcStop span { color: #FF6B6B; }
+#gdWin .win { border-color: #FF6B6B; } #gdWin h2 { color: #FF6B6B; }
+#gdOk { background: #3DDC84; } #gdOk span { color: #0E1116; }
+.center { text-align: center; padding: 40px 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="nopair" class="center" style="display:none">
+  <h2 style="font-weight:400">Nog niet gekoppeld</h2>
+  <p class="muted">Open op het display Techniek &gt; Beheer &gt; Telefoon-app en scan de QR-code met de camera van je iPhone.</p>
+  <p class="muted" style="margin-top:24px">Of plak hier de link van de QR-code:</p>
+  <input id="pairIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:0;background:#232A35;color:#fff">
+  <button id="pairBtn" class="btn" style="width:100%;margin-top:8px;padding:12px 0"><span>Koppelen</span></button>
+  <p id="pairErr" style="color:#FF6B6B;font-size:13px;display:none">Dit is geen geldige koppellink.</p>
+</div>
+<div id="wait" class="center"><p class="muted">Verbinden met het display...</p></div>
+
+<div id="main" style="display:none">
+  <div class="head"><h1>Klimaat</h1><div id="eco"></div></div>
+  <div id="lim" class="banner" style="display:none">Daglimiet van ntfy bijna bereikt: tot morgen geen nieuwe gegevens. Bedienen kan nog.</div>
+
+  <div id="acBox" class="card">
+    <div class="row"><span class="title" style="color:var(--cool)">Airco</span>
+      <span style="display:flex;align-items:center;gap:8px"><span id="acSt" style="font-size:13px"></span><button id="acPw" class="btn"><span></span></button></span></div>
+    <div class="pair2"><div><div class="muted">Woonkamer</div><div id="acRoom" class="big"></div></div><div><div class="muted">Buiten</div><div id="acOut" class="big"></div></div></div>
+    <div class="row muted"><span>Ingesteld</span><span id="acCost"></span></div>
+    <div class="step"><button id="acMinus" class="btn">-</button><span id="acSet" class="val"></span><button id="acPlus" class="btn">+</button></div>
+    <div class="muted" style="margin-bottom:5px">Modus</div>
+    <div id="acModes" class="modes"></div>
+  </div>
+
+  <div class="nodes">
+    <div id="nEco" class="node"><i class="ic"></i><span class="top">ECO</span><span class="sub"></span></div>
+    <div id="nBs" class="node"><i class="ic"></i><span class="top">Boost</span><span class="sub"></span></div>
+    <div id="nVc" class="node"><i class="ic"></i><span class="top">Vakantie</span><span class="sub"></span></div>
+  </div>
+
+  <div id="tdBox" class="card">
+    <div class="title" style="color:var(--imp)">Centrale verwarming</div>
+    <div id="tdMsg" style="margin-top:10px;line-height:1.5;white-space:pre-line;display:none"></div>
+    <div id="tdVals">
+      <div style="margin:8px 0"><div class="muted">Woonkeuken</div><div id="tdRoom" class="big"></div></div>
+      <div class="row muted"><span id="tdMode">Ingesteld</span><span id="tdCost"></span></div>
+      <div class="step"><button id="tdMinus" class="btn">-</button><span id="tdSet" class="val"></span><button id="tdPlus" class="btn">+</button></div>
+      <div style="display:flex;gap:8px"><button id="tdSch" class="btn" style="flex:1"><span>Schema</span></button><button id="tdOff" class="btn" style="flex:1"><span>Uit</span></button></div>
+      <div class="row" style="margin-top:10px"><span class="muted">CV stookt</span><span id="tdHeat"></span></div>
+    </div>
+  </div>
+  <div id="busy" style="display:none">Opdracht verstuurd, wacht op het display...</div>
+  <div class="foot"><img src="dts_logo.png" alt="DTS"><span id="upd" class="muted" style="font-size:12px"></span></div>
+</div>
+
+<div id="bsWin" class="ov" style="display:none"><div class="win">
+  <h2><i></i>Boost</h2>
+  <p>CV en airco samen, zo snel mogelijk warm.</p>
+  <div class="row"><span class="lbl">Tot</span></div>
+  <div class="step"><button id="bsMinus" class="btn">-</button><span id="bsVal" class="val" style="font-size:34px"></span><button id="bsPlus" class="btn">+</button></div>
+  <p>Hooguit 1 uur. Stopt op tijd, zodat het niet te warm wordt. Daarna houden CV en airco deze temperatuur vast.</p>
+  <div class="acts"><button id="bsCancel" class="btn"><span>Annuleren</span></button><button id="bsStart" class="btn"><span>Start</span></button></div>
+</div></div>
+
+<div id="vcWin" class="ov" style="display:none"><div class="win">
+  <h2><i></i>Vakantie</h2>
+  <p>Alleen de CV verwarmt, op de gekozen temperatuur. Voor je terugkomt is het weer warm. Komt je telefoon eerder thuis, dan stopt Vakantie vanzelf.</p>
+  <div class="lbl">Terug op <span id="vcRel" style="color:#4DA3FF;font-size:12px"></span></div>
+  <div class="step"><button id="vcDayM" class="btn">-</button><span id="vcDay" class="val"></span><button id="vcDayP" class="btn">+</button></div>
+  <div class="lbl">Om</div>
+  <div class="step"><button id="vcTimeM" class="btn">-</button><span id="vcTime" class="val"></span><button id="vcTimeP" class="btn">+</button></div>
+  <div class="lbl">Temperatuur <span class="muted" style="font-size:12px">advies: 15 &deg;C of hoger</span></div>
+  <div class="step"><button id="vcTempM" class="btn">-</button><span id="vcTemp" class="val"></span><button id="vcTempP" class="btn">+</button></div>
+  <div class="acts"><button id="vcCancel" class="btn"><span>Annuleren</span></button><button id="vcStop" class="btn" style="display:none"><span>Stoppen</span></button><button id="vcStart" class="btn"><span>Start</span></button></div>
+</div></div>
+
+<div id="gdWin" class="ov" style="display:none"><div class="win">
+  <h2>Storing</h2>
+  <p id="gdTxt">Het display heeft automatisch sturen uitgezet omdat er iets niet klopte.</p>
+  <p>Weer automatisch laten regelen?</p>
+  <div class="acts"><button id="gdCancel" class="btn"><span>Annuleren</span></button><button id="gdOk" class="btn"><span>Weer automatisch</span></button></div>
+</div></div>
+
+<div id="toast" style="display:none"></div>
+<script src="app.js"></script>
+</body>
+</html>
